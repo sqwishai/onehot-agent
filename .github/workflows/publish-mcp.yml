@@ -1,0 +1,42 @@
+# Lists OneHot's hosted MCP server on registry.modelcontextprotocol.io from server.json.
+# Run it from the Actions tab on main. The registry never takes the same version twice, and a
+# published one can be hidden but not edited or erased. "version" in server.json is the plugin's
+# version, so raise both to list a change.
+name: Publish to the MCP registry
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write  # the registry grants io.github.sqwishai/* to this repository's OIDC token: no token is stored
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.28
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab  # v4.1.4
+      - name: Download mcp-publisher and verify its signature
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          base=https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION
+          curl -fsSL -o "$archive" "$base/$archive"
+          curl -fsSL -o "$archive.sigstore.json" "$base/$archive.sigstore.json"
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/$MCP_PUBLISHER_VERSION" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com "$archive"
+          tar xzf "$archive" mcp-publisher
+      - name: Publish server.json
+        run: |
+          jq -e --arg v "$(jq -r .version .claude-plugin/plugin.json)" '.version == $v' server.json
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish

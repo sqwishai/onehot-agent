@@ -1,0 +1,35 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sqwishai/onehot",
+  "title": "OneHot",
+  "description": "Ask a question with a fixed set of outcomes and get a probability for each one",
+  "version": "0.1.5",
+  "websiteUrl": "https://docs.sqwish.ai/agent-skills",
+  "repository": {
+    "url": "https://github.com/sqwishai/onehot-agent",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.sqwish.ai/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Your OneHot API key, sent as a bearer token",
+          "value": "Bearer {SQWISH_API_KEY}",
+          "isRequired": true,
+          "isSecret": true,
+          "variables": {
+            "SQWISH_API_KEY": {
+              "description": "OneHot API key. Create one at https://console.sqwish.ai",
+              "placeholder": "onehot_sk_...",
+              "isRequired": true,
+              "isSecret": true
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

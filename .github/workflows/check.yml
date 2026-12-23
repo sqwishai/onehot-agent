@@ -1,0 +1,26 @@
+# The plugin's version stands in a file for each place that lists it: Claude Code, Kiro and the
+# MCP registry. This fails when they differ.
+name: Check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the versions
+        run: |
+          set -euo pipefail
+          files=$(git ls-files -- .claude-plugin/plugin.json plugin.json server.json)
+          jq -r '"\(.version) \(input_filename)"' $files
+          test "$(jq -r .version $files | sort -u | wc -l)" -eq 1
